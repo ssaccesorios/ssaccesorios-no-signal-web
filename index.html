@@ -430,7 +430,7 @@ html, body { overflow-x: clip; }
 </head>
 <body>
 <!-- Formulario oculto para que Netlify registre los pedidos (Netlify > Forms > pedidos). No tocar. -->
-<form name="pedidos" data-netlify="true" netlify-honeypot="bot-field" hidden><input name="pedido"> <input name="detalle"> <input name="total"> <input name="tipoEntrega"> <input name="nombreApellido"> <input name="provincia"> <input name="localidad"> <input name="direccion"> <input name="sucursal"> <input name="codigoPostal"> <input name="email"> <input name="codArea"> <input name="celular"> <input name="servicio"> <input name="observaciones"> <input name="pago"> <input name="notas"> <input name="bot-field"></form>
+<form name="pedidos" data-netlify="true" netlify-honeypot="bot-field" hidden><input name="pedido"> <input name="detalle"> <input name="total"> <input name="tipoEntrega"> <input name="nombreApellido"> <input name="provincia"> <input name="localidad"> <input name="direccion"> <input name="sucursal"> <input name="codigoPostal"> <input name="email"> <input name="codArea"> <input name="celular"> <input name="servicio"> <input name="observaciones"> <input name="pago"> <input name="notas"> <input name="linkWhatsApp"> <input name="bot-field"></form>
 
 <div id="app"></div>
 
@@ -562,7 +562,7 @@ html, body { overflow-x: clip; }
   <div class="checkout">
     <form id="checkoutForm" name="pedidos" method="POST" data-netlify="true" netlify-honeypot="bot-field" novalidate>
       <input type="hidden" name="form-name" value="pedidos">
-      <input type="hidden" name="pedido"><input type="hidden" name="detalle"><input type="hidden" name="total">
+      <input type="hidden" name="linkWhatsApp"><input type="hidden" name="pedido"><input type="hidden" name="detalle"><input type="hidden" name="total">
       <input type="hidden" name="tipoEntrega"><input type="hidden" name="nombreApellido"><input type="hidden" name="provincia">
       <input type="hidden" name="localidad"><input type="hidden" name="direccion"><input type="hidden" name="sucursal">
       <input type="hidden" name="codigoPostal"><input type="hidden" name="email"><input type="hidden" name="codArea">
@@ -578,7 +578,7 @@ html, body { overflow-x: clip; }
         <div class="field"><label for="ef-email">Email</label><input id="ef-email" type="email" autocomplete="email" inputmode="email"></div>
         <div class="field-row" style="grid-template-columns:.8fr 1.4fr">
           <div class="field"><label for="ef-area">Cód. área (sin 0)</label><input id="ef-area" type="text" autocomplete="tel-area-code" inputmode="numeric" maxlength="4" placeholder="11"></div>
-          <div class="field"><label for="ef-cel">Celular (sin 15)</label><input id="ef-cel" type="tel" autocomplete="tel-local" inputmode="numeric" maxlength="8" placeholder="12345678"></div>
+          <div class="field"><label for="ef-cel">WhatsApp (sin 15)</label><input id="ef-cel" type="tel" autocomplete="tel-local" inputmode="numeric" maxlength="8" placeholder="12345678"></div>
         </div>
       </div>
 
@@ -720,6 +720,8 @@ window.SS_CONFIG = {
 
   // Alias para transferencias (se muestra en el checkout y en el pedido)
   aliasTransferencia: "julirincon",
+  // Opcional: nombre del titular de la cuenta (si lo completás, se muestra junto al alias)
+  titularTransferencia: "",
 
   // Envíos: el costo del envío NO se suma al total; se informa por WhatsApp según peso, destino y servicio.
   envioGratisDesde: 0, // poné 0 si no hay envío gratis
@@ -2237,6 +2239,9 @@ ${d.nombreApellido}
 ${d.email} · (${d.codArea}) ${d.celular}
 ${dom ? `Entrega a domicilio: ${d.direccion}, ${d.localidad}, ${d.provincia} (CP ${d.codigoPostal})${d.observaciones ? `\nObs. envío: ${d.observaciones}` : ""}` : `Entrega en sucursal: ${d.sucursal}, ${d.provincia}`}${notas ? `\nNotas: ${notas}` : ""}`;
 
+      // Mensaje listo para enviarle al cliente (le llega a la dueña en el mail del pedido: un toque y se abre WhatsApp)
+      const msgCliente = `Hola ${d.nombreApellido.split(" ")[0]}! Gracias por tu compra en SS ACCESORIOS 🖤\n\nTu pedido ${nro} quedó reservado por 24 hs.\nTotal productos: ${money(t.total)}\n\nPara pagarlo, transferí al alias: ${C.aliasTransferencia}${C.titularTransferencia ? " (titular: " + C.titularTransferencia + ")" : ""}\n\nCuando transfieras, mandanos el comprobante por este chat y te confirmamos. El costo del envío te lo pasamos por acá.`;
+      f.querySelector('[name="linkWhatsApp"]').value = `https://wa.me/549${area}${cel}?text=${encodeURIComponent(msgCliente)}`;
       f.querySelector('[name="pedido"]').value = nro;
       f.querySelector('[name="detalle"]').value = detalle;
       f.querySelector('[name="total"]').value = money(t.total);
@@ -2254,18 +2259,23 @@ ${dom ? `Entrega a domicilio: ${d.direccion}, ${d.localidad}, ${d.provincia} (CP
       $("#checkoutWrap").innerHTML = `
         <div class="success">
           <span class="mono" style="color:var(--silver-2)">Pedido ${nro}</span>
-          <span class="display">Señal<br>recibida</span>
-          <p>¡Gracias, ${esc(d.nombreApellido.split(" ")[0])}! Tu pedido quedó registrado. Para confirmarlo, seguí estos pasos:</p>
+          <span class="display">${esTransf ? "Pedido<br>pendiente" : "Señal<br>recibida"}</span>
+          <p>¡Gracias, ${esc(d.nombreApellido.split(" ")[0])}! Tu pedido quedó reservado y se confirma cuando recibamos el pago. Seguí estos pasos:</p>
           ${esTransf ? `<ol style="list-style:none;width:100%;text-align:left;border-bottom:1px solid var(--line)">
-            ${paso(1, "Transferí " + money(t.total), `<small style="display:block;margin-bottom:2px">Es el total de los productos. El envío se abona aparte: te pasamos el costo por WhatsApp.</small>Al alias <b style="font-family:var(--f-mono);font-size:16px;color:var(--black)">${esc(C.aliasTransferencia)}</b>`)}
-            ${paso(2, "Enviá el pedido por WhatsApp", "Tocá el botón de abajo: el mensaje ya está armado con todos tus datos.")}
-            ${paso(3, "Adjuntá el comprobante", "En ese mismo chat mandanos la captura o el PDF del comprobante de la transferencia.")}
+            ${paso(1, "Transferí " + money(t.total), `<small style="display:block;margin-bottom:2px">Es el total de los productos. El envío se abona aparte: te pasamos el costo por WhatsApp.</small>Al alias <b style="font-family:var(--f-mono);font-size:16px;color:var(--black)">${esc(C.aliasTransferencia)}</b>${C.titularTransferencia ? `<small style="display:block;margin-top:2px">Titular: ${esc(C.titularTransferencia)}</small>` : ""}<button type="button" id="copyAlias" class="btn btn--ghost" style="display:flex;width:max-content;margin-top:10px;padding:10px 16px;font-size:12px">Copiar alias</button>`)}
+            ${paso(2, "Enviá el comprobante por WhatsApp", "Tocá el botón de abajo: el mensaje ya está armado con tu pedido. Adjuntá ahí la captura o el PDF de la transferencia.")}
           </ol>
           <p style="font-size:13.5px;background:var(--paper);padding:12px 14px;width:100%;text-align:left;border-left:3px solid var(--red)"><b>Importante:</b> sin el comprobante de transferencia no podemos confirmar ni despachar tu pedido.</p>` : `<p style="font-family:var(--f-mono);font-size:22px;font-weight:700">TOTAL ${money(t.total)}</p><p style="font-size:13.5px">El envío se abona aparte: te pasamos el costo por WhatsApp.</p>`}
-          <a class="btn btn--block" href="${wa}" target="_blank" rel="noopener">Enviar pedido por WhatsApp <span class="arrow">→</span></a>
+          <a class="btn btn--block" href="${wa}" target="_blank" rel="noopener">${esTransf ? "Enviar comprobante por WhatsApp" : "Enviar pedido por WhatsApp"} <span class="arrow">→</span></a>
           <a class="btn btn--ghost btn--block" href="${waLink("Hola! Quiero coordinar la entrega de mi pedido " + nro + ".")}" target="_blank" rel="noopener">Coordiná tu entrega</a>
           <a class="mono" href="#/" style="color:var(--silver-2);padding:10px">Volver al inicio</a>
         </div>`;
+      const cb = $("#copyAlias");
+      if (cb) cb.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(C.aliasTransferencia); }
+        catch (err) { const i = document.createElement("input"); i.value = C.aliasTransferencia; document.body.appendChild(i); i.select(); document.execCommand("copy"); i.remove(); }
+        cb.textContent = "¡Alias copiado!";
+      });
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
   }
